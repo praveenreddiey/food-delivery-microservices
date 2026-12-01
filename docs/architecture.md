@@ -68,6 +68,7 @@ food-delivery-microservices/
 ├── services/                 # one independent Spring Boot project per service
 │   └── <service>/
 ├── infra/                    # docker-compose, k8s manifests, observability config
+├── .github/workflows/        # CI: builds and tests every pull request
 └── pom.xml                   # aggregator only: builds all services in one command
 ```
 

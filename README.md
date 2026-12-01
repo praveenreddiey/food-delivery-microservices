@@ -25,4 +25,4 @@ OpenAPI contract, and code is written to match them and tested.
 
 ## Status
 
-Phase 0 (conventions and workflow). See the roadmap.
+Phase 1: [restaurant-service](services/restaurant-service/README.md) is built. See the roadmap.
