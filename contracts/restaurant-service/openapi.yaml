@@ -1,0 +1,247 @@
+openapi: 3.1.0
+info:
+  title: Restaurant Service API
+  version: 1.0.0
+  description: Browse and manage restaurants and their menus.
+servers:
+  - url: http://localhost:8082
+tags:
+  - name: catalog
+
+paths:
+  /v1/restaurants:
+    post:
+      tags: [catalog]
+      operationId: createRestaurant
+      summary: Register a restaurant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRestaurantRequest' }
+      responses:
+        '201':
+          description: Restaurant created
+          headers:
+            Location:
+              description: URL of the new restaurant
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Restaurant' }
+        '400': { $ref: '#/components/responses/Problem' }
+    get:
+      tags: [catalog]
+      operationId: listRestaurants
+      summary: List restaurants, ordered by name
+      parameters:
+        - name: area
+          in: query
+          description: Only restaurants in this area (case is ignored)
+          schema: { type: string, maxLength: 100 }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of restaurants
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+
+  /v1/restaurants/{restaurantId}:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+    get:
+      tags: [catalog]
+      operationId: getRestaurant
+      summary: Get one restaurant
+      responses:
+        '200':
+          description: The restaurant
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Restaurant' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/restaurants/{restaurantId}/menu-items:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+    post:
+      tags: [catalog]
+      operationId: createMenuItem
+      summary: Add an item to the menu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateMenuItemRequest' }
+      responses:
+        '201':
+          description: Menu item created, available by default
+          headers:
+            Location:
+              description: URL of the new menu item
+              schema: { type: string, format: uri-reference }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItem' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    get:
+      tags: [catalog]
+      operationId: listMenuItems
+      summary: List a restaurant's menu, ordered by name
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of menu items
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItemPage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /v1/restaurants/{restaurantId}/menu-items/{menuItemId}/availability:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+      - name: menuItemId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [catalog]
+      operationId: setMenuItemAvailability
+      summary: Set whether an item can be ordered
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Availability' }
+      responses:
+        '200':
+          description: The updated menu item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuItem' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+components:
+  parameters:
+    RestaurantId:
+      name: restaurantId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    Problem:
+      description: Error in RFC 9457 Problem Details format
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    CreateRestaurantRequest:
+      type: object
+      required: [name, area, cuisine]
+      properties:
+        name: { type: string, maxLength: 150, pattern: '.*\S.*' }
+        area: { type: string, maxLength: 100, pattern: '.*\S.*' }
+        cuisine: { type: string, maxLength: 60, pattern: '.*\S.*' }
+    Restaurant:
+      type: object
+      required: [id, name, area, cuisine]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        area: { type: string }
+        cuisine: { type: string }
+    CreateMenuItemRequest:
+      type: object
+      required: [name, price]
+      properties:
+        name: { type: string, maxLength: 150, pattern: '.*\S.*' }
+        price: { $ref: '#/components/schemas/Money' }
+    MenuItem:
+      type: object
+      required: [id, name, price, available]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        price: { $ref: '#/components/schemas/Money' }
+        available: { type: boolean }
+    Availability:
+      type: object
+      required: [available]
+      properties:
+        available: { type: boolean }
+    Money:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          description: >
+            Amount in paise. Must be above zero. No `minimum` here on purpose:
+            this is a business rule answered with 422, not a 400.
+        currency: { type: string, enum: [INR] }
+    PageMetadata:
+      type: object
+      required: [page, pageSize, totalItems]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalItems: { type: integer, format: int64 }
+    RestaurantPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Restaurant' }
+    MenuItemPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/MenuItem' }
+    Problem:
+      type: object
+      required: [type, title, status, code, traceId]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string }
+        traceId: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
