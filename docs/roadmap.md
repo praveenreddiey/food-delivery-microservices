@@ -7,7 +7,7 @@ Phases 1–5 cover the core ideas; 6–8 make it production-like.
 | Phase | Goal | Concepts learned | Status |
 |---|---|---|---|
 | 0 | Repo, conventions, workflow | Spec-driven development, contract-first APIs | Done |
-| 1 | `restaurant-service` alone | REST design, status codes, validation, RFC 9457 errors, OpenAPI contract, Flyway, Testcontainers | Not started |
+| 1 | `restaurant-service` alone | REST design, status codes, validation, RFC 9457 errors, OpenAPI contract, Flyway, Testcontainers | Built, not yet merged |
 | 2 | `api-gateway` + `auth-service` | Gateway routing, JWT auth at the edge, rate limiting (`429`), request/trace IDs | Not started |
 | 3 | Scale `restaurant-service` | Load balancing (round-robin, least-connections), stateless services, service discovery, Redis caching, health checks, graceful shutdown | Not started |
 | 4 | `order-service` → restaurant/payment | Service-to-service calls, generated clients, timeouts, retries with backoff, circuit breaker, bulkhead | Not started |
